@@ -5,7 +5,7 @@ import { getPasswordError } from '../../../utils/formValidation';
 import { X, KeyRound, MailCheck, CheckCircle2, AlertCircle, Eye, EyeOff, Loader2, LogIn } from 'lucide-react';
 
 export default function ChangePasswordModal({ isOpen, onClose }) {
-  const { user, token } = useAuth();
+  const { user, token, replaceToken } = useAuth();
   const isGoogleAccount = (user?.auth_provider || user?.authProvider) === 'google';
   const [step, setStep] = useState('intro'); // intro -> otp -> password -> success
   const [otpCode, setOtpCode] = useState('');
@@ -76,7 +76,9 @@ export default function ChangePasswordModal({ isOpen, onClose }) {
     setIsLoading(true);
     setError('');
     try {
-      await authService.confirmChangePassword(changeToken, newPassword, token);
+      const result = await authService.confirmChangePassword(changeToken, newPassword, token);
+      // The old token stopped working when the password changed; keep this session going with the new one.
+      replaceToken(result?.token);
       setStep('success');
     } catch (err) {
       setError(err.message || 'Failed to update password.');

@@ -83,6 +83,12 @@ test('the search route still returns 200 even when the audit-log write fails', a
     },
   });
 
+  // The token below belongs to no database user, and the per-request session check (account exists,
+  // password unchanged) has its own tests in session-revocation.test.js, so it is switched off here.
+  mock.module(new URL('../middleware/liveSession.js', import.meta.url).href, {
+    namedExports: { requireLiveSession: (req, res, next) => next() },
+  });
+
   const { default: app } = await import('../app.js');
   const JWT_SECRET = process.env.JWT_SECRET || 'swastha_dev_secret_key_2026';
   const userId = `usr_logfails_${Date.now()}`;

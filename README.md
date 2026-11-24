@@ -66,7 +66,9 @@ Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `fr
 | frontend | `VITE_API_BASE_URL`, `VITE_RAG_BASE_URL`, `VITE_GOOGLE_CLIENT_ID` | API origins (RAG is at `/rag/api` on the same server) |
 
 Optional tuning variables are listed in `backend/.env.example` (rate limits, CORS origins, and so on). Login sessions last
-24 hours (7 days with "Remember me"); change that with `SESSION_TOKEN_TTL` and `REMEMBER_ME_TOKEN_TTL`.
+24 hours (7 days with "Remember me"); change that with `SESSION_TOKEN_TTL` and `REMEMBER_ME_TOKEN_TTL`. A session also
+ends at once when its account is deleted or its password is changed or reset (`backend/middleware/liveSession.js`);
+logging out only clears the browser's copy of the token.
 
 ### Deployment
 

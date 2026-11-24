@@ -13,6 +13,7 @@ import clinicRoutes from './routes/clinic.js';
 import intakeAdminRoutes from './routes/intakeAdmin.js';
 import cryptoRoutes from './routes/crypto.js';
 import { piiWireBoundary } from './middleware/wireCrypto.js';
+import { requireLiveSession } from './middleware/liveSession.js';
 
 import fs from 'fs';
 
@@ -61,6 +62,8 @@ app.use(piiWireBoundary);
 // Rate limits (see middleware/rateLimits.js). After the wire boundary so the
 // per-email keys can read the decrypted body.
 app.use(['/api', '/rag'], limiters.general);
+// A token for a deleted account, or from before a password change, is refused here for every route.
+app.use(['/api', '/rag'], requireLiveSession);
 app.post('/api/auth/login', limiters.loginByIpAndEmail, limiters.loginByEmail);
 app.post('/api/auth/register', limiters.register, limiters.emailByIp, limiters.emailByEmail);
 app.post('/api/auth/send-otp', limiters.emailByIp, limiters.emailByEmail);

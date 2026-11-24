@@ -8,9 +8,11 @@
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 
-// How long a login lasts. Tokens can't be revoked, so a shorter life is the
-// main limit on a stolen or forgotten session. A normal login lasts a day; one
-// where the user ticked "Remember me" on the login screen lasts a week.
+// How long a login lasts. A token is only refused early when its account is deleted or its
+// password changes (see passwordFingerprint and middleware/liveSession.js); logging out only
+// forgets the token in the browser that held it. So a shorter life is still the main limit on a
+// stolen or forgotten session. A normal login lasts a day; one where the user ticked "Remember
+// me" on the login screen lasts a week.
 // Both can be changed with environment variables; there is no inactivity logout.
 export function sessionTokenTtl() {
   return process.env.SESSION_TOKEN_TTL || '24h';
@@ -48,9 +50,23 @@ export function getAuthUser(req) {
   }
 }
 
+// A short fingerprint of the account's current password hash, kept in the session token as `pwv`.
+// Changing or resetting the password changes it, so every token issued before that stops working
+// (liveSession.js compares it on each request). It is a keyed hash, so the token reveals nothing
+// about the stored password hash.
+export function passwordFingerprint(passwordHash) {
+  return crypto.createHmac('sha256', getJwtSecret()).update(`pwv:${passwordHash || ''}`).digest('hex').slice(0, 16);
+}
+
 // `expiresIn` is whatever jsonwebtoken accepts ('24h', '7d', or seconds as a number).
-export function signAuthToken({ userId, email, role, vaultId = null, expiresIn }) {
-  return jwt.sign({ userId, email, role, vaultId }, getJwtSecret(), { expiresIn: expiresIn || sessionTokenTtl() });
+// Pass `passwordHash` (the account's current one, or null when it has none) to bind the token to
+// it. A caller that re-issues a token for a session already running passes the old token's `pwv`
+// instead. With neither, the token carries no fingerprint and only the account's existence is checked.
+export function signAuthToken({ userId, email, role, vaultId = null, expiresIn, passwordHash, pwv }) {
+  const claims = { userId, email, role, vaultId };
+  if (passwordHash !== undefined) claims.pwv = passwordFingerprint(passwordHash);
+  else if (pwv !== undefined) claims.pwv = pwv;
+  return jwt.sign(claims, getJwtSecret(), { expiresIn: expiresIn || sessionTokenTtl() });
 }
 
 // Short-lived, single-purpose tokens (for example proof that a clinic code was

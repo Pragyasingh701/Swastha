@@ -226,6 +226,17 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Swap in a fresh token for the session that is already running (same user, same remember-me
+  // choice), e.g. after a password change, which ends every token issued before it.
+  const replaceToken = (newToken) => {
+    if (!newToken) return;
+    setToken(newToken);
+    const holder = localStorage.getItem('swastha_token')
+      ? localStorage
+      : (sessionStorage.getItem('swastha_token') ? sessionStorage : null);
+    holder?.setItem('swastha_token', newToken);
+  };
+
   const updateProfile = async (profileData) => {
     setIsLoading(true);
     setError(null);
@@ -296,6 +307,7 @@ export const AuthProvider = ({ children }) => {
         sendOTP,
         logout,
         setUserRole,
+        replaceToken,
         updateProfile,
         uploadDocument,
       }}
