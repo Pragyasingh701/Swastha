@@ -134,3 +134,45 @@ test('a Hindi session gets the emergency message and number labels in Hindi, wit
   }
   assert.equal(detectEmergency('I want to die', 'en-IN').message, detectEmergency('I want to die').message);
 });
+
+test('a "not" that says the symptom is still there is not a denial', () => {
+  for (const m of [
+    'my chest pain is not going away',
+    'chest pain not getting better since morning',
+    'the chest pain is not easing',
+    'chest pain has not stopped',
+    'seene ka dard nahi ruk raha',
+    'seene mein dard nahi ja raha',
+    'chhati ka dard nahi thum raha',
+    'सीने में दर्द नहीं रुक रहा',
+    'सीने का दर्द नहीं जा रहा',
+    'छाती में दर्द नहीं थम रहा',
+  ]) assert.equal(detectEmergency(m)?.category, 'chest', m);
+  assert.equal(detectEmergency('I can\'t breathe and the breathlessness is not going away')?.category, 'breathing');
+});
+
+test('a plain denial still does not flag, in all three languages', () => {
+  for (const m of [
+    'no chest pain',
+    'chest pain is not there',
+    'chest pain nahi hai',
+    'seene mein dard nahi hai',
+    'सीने में दर्द नहीं है',
+    'I do not have any chest pain, only a cough',
+  ]) assert.equal(detectEmergency(m), null, m);
+});
+
+test('more ways of saying suicidal thoughts are caught, in English, Hinglish and Hindi', () => {
+  for (const m of [
+    'I just want to end it all',
+    'there is no point in living',
+    'marne ka mann kar raha hai',
+    'mujhe marne ka mood hai',
+    'mar jau to accha hai',
+    'jeene ka koi matlab nahi',
+    'मरने का मन कर रहा है',
+    'मैं मर जाऊं तो अच्छा है',
+    'जीने का कोई मतलब नहीं',
+    'ज़िंदगी खत्म कर दूं',
+  ]) assert.equal(detectEmergency(m)?.category, 'self_harm', m);
+});

@@ -24,6 +24,18 @@ const NUMBERS = {
 const NEGATION_BEFORE = /(?:^|[\s,.;:!?])(?:no|not|never|without|don'?t have|do not have|denies|deny|nahi|nahin|nhi|koi|bina)\s+(?:any\s+|koi\s+)?$/;
 const NEGATION_AFTER = /^\s*(?:is\s+|are\s+|was\s+|hai\s+|hain\s+|tha\s+)?(?:nahi|nahin|nhi|nhin|nai|नहीं|नही|not\b|no\b)/;
 
+// ...but a "not" after the symptom is not always a denial. "chest pain is not going away",
+// "seene ka dard nahi ruk raha" and "सीने में दर्द नहीं रुक रहा" say the pain is still there,
+// so they must flag. These are the words that, right after the "not", mean it persists.
+const PERSISTS_AFTER = new RegExp(
+  '^\\s*(?:(?:is|are|was|hai|hain|tha)\\s+)?(?:nahi|nahin|nhi|nhin|nai|नहीं|नही|not)\\s+(?:(?:going|getting|gonna)\\s+)?' +
+  '(?:' +
+    '(?:away|down|better|worse|ease|easing|eased|stop|stopping|stopped|subsid|settl|improv|pass|fad|leav|budg|let(?:ting)? up|' +
+    'ruk|jaa?|thum|tham|hat|ghat|utar|theek|thik|kam)[a-z]*' +
+    '|(?:रुक|जा|थम|हट|घट|उतर|ठीक|कम)\\S*' +
+  ')'
+);
+
 // "chest pain two years ago", "my mother had a stroke last year": history, not now. Only
 // clear signs of the long past are used, so a symptom that started days or weeks ago
 // (and may well be ongoing) is still flagged. It only counts when it sits in the SAME
@@ -53,6 +65,10 @@ const CATEGORIES = [
       { re: /\bmar jana chah|\bmarna chah|\bmar jaun\b|\bmar jaoon\b|\bjeena nahi chah|\bjina nahi chah|\bjine ka (?:mann?|man) nahi|\bjeene ka (?:mann?|man) nahi/ },
       { re: /\bkhud ko (?:khatam|maar|hurt|nuksan)|\baatm ?hatya|\batmahatya|\bzindagi (?:khatam|se thak)|\bjaan de (?:dun|du|doon)/ },
       { re: /आत्महत्या|मरना चाह|मर जाना चाह|जीना नहीं चाह|जीने का मन नहीं|खुद को (?:खत्म|मार|नुकसान)|जान दे/ },
+      // More ways of saying it: "end it all", "no point living", "marne ka mann kar raha hai", "मरने का मन कर रहा है".
+      { re: /\bend (?:it all|everything|my suffering)\b|\bno (?:point|use) (?:in )?(?:living|going on|being alive)\b|\b(?:hang|drown|poison) my ?self\b|\bjump (?:off|from) (?:a |the )?(?:roof|bridge|building|terrace)\b|\bcan'?t (?:go on|take it anymore)\b/ },
+      { re: /\bmarne (?:ka|ki) (?:mann?|mood|khayal|iccha|ichha)\b|\bmar jau\b|\bjeene (?:ka|ki) (?:koi )?(?:matlab|fayda|iccha|ichha)\b|\bjaan dena chah|\bsab (?:kuch )?khatam kar/ },
+      { re: /मरने (?:का|की) (?:मन|इच्छा|ख्याल|ख़्याल)|मर जा(?:ऊं|ऊँ|उं)|जीने (?:का|की) (?:कोई )?(?:मतलब|फायदा|इच्छा)|(?:जिंदगी|ज़?िंदगी|ज़िंदगी) (?:खत्म|से थक)|सब (?:कुछ )?खत्म कर|जान देना चाह/ },
     ],
   },
   {
@@ -190,7 +206,7 @@ function clauseAround(text, start, end) {
 // True when the match at [start, end) is a symptom the patient is denying, or history.
 function isNegated(text, start, end) {
   return NEGATION_BEFORE.test(text.slice(Math.max(0, start - 30), start))
-    || NEGATION_AFTER.test(text.slice(end, end + 20))
+    || (NEGATION_AFTER.test(text.slice(end, end + 20)) && !PERSISTS_AFTER.test(text.slice(end, end + 40)))
     || LONG_PAST.test(clauseAround(text, start, end));
 }
 
