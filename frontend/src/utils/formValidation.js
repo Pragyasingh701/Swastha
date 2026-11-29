@@ -18,7 +18,8 @@ export function isValidEmail(email) {
 
 export function isValidFullName(name) {
   if (!name || typeof name !== 'string') return false;
-  return /^[A-Za-z][A-Za-z .'-]{1,59}$/.test(name.trim());
+  // Keep in step with isValidFullName in backend/routes/auth.js.
+  return /^\p{L}[\p{L}\p{M} .'-]{1,59}$/u.test(name.trim());
 }
 
 export function isValidRegistrationNumber(value) {

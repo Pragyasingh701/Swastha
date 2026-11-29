@@ -26,7 +26,7 @@ import { isValidEmailFormat } from '../utils/emailFormat.js';
 
 const router = express.Router();
 
-const NAME_REGEX = /^[a-zA-Z\s.'-]{1,80}$/;
+const NAME_REGEX = /^[\p{L}\p{M}\s.'-]{1,80}$/u;
 
 function isValidEmail(email) {
   return isValidEmailFormat(email);

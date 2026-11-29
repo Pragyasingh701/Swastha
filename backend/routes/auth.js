@@ -359,7 +359,8 @@ function isValidPhone(phone) {
 
 function isValidFullName(name) {
   if (!name || typeof name !== 'string') return false;
-  return /^[A-Za-z][A-Za-z .'-]{1,59}$/.test(name.trim());
+  // Any script: letters plus combining marks, so "राहुल शर्मा" and "Zoë" pass. No digits or symbols.
+  return /^\p{L}[\p{L}\p{M} .'-]{1,59}$/u.test(name.trim());
 }
 
 function isValidRegistrationNumber(value) {
