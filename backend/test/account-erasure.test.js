@@ -120,17 +120,18 @@ test('you can only delete the account your token belongs to, whatever the reques
   assert.equal(belongingTo('reports', 'patient_id', staying.id).length, 1);
 });
 
-test('after deletion the old session no longer finds an account, and the email cannot sign in', async () => {
+test('after deletion the old session is refused, and the email cannot sign in', async () => {
   const token = tokenFor(leaving, 'patient');
   await app.api('DELETE', '/api/auth/user', { token });
-  assert.equal((await app.api('GET', '/api/auth/me', { token })).status, 404);
+  assert.equal((await app.api('GET', '/api/auth/me', { token })).status, 401);
   const login = await app.api('POST', '/api/auth/login', { body: { email: leaving.email, password: 'Whatever!Passw0rd1' } });
   assert.equal(login.status, 401);
 });
 
 test('deleting twice is harmless', async () => {
   assert.equal((await deleteAccount(leaving, 'patient')).status, 200);
-  assert.equal((await deleteAccount(leaving, 'patient')).status, 200);
+  // The first deletion ended the session, so the repeat is refused instead of deleting again.
+  assert.equal((await deleteAccount(leaving, 'patient')).status, 401);
   assert.equal(belongingTo('patients', 'id', staying.id).length, 1);
 });
 

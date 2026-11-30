@@ -69,6 +69,8 @@ beforeEach(() => {
   hold = null;
   failAi = false;
   aiCallCount = 0;
+  db.insert('patients', patient);
+  db.insert('patients', stranger);
   db.insert('intake_sessions', {
     id: 'sess-1', patient_id: patient.id, status: 'in_progress', language: 'en-IN',
     structured_history: emptyStructuredHistory(), turns: [], priority: 'routine',

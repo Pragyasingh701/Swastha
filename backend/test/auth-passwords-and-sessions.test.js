@@ -67,9 +67,11 @@ test('missing, malformed, forged and expired tokens are all refused', async () =
   assert.equal((await app.api('GET', '/api/auth/me', { headers: { authorization: tokenFor(patient) } })).status, 401, 'needs the Bearer prefix');
 });
 
-test('a valid token for an account that no longer exists finds nothing', async () => {
+test('a valid token for an account that no longer exists is refused', async () => {
   const ghost = tokenFor({ id: 'usr_gone', email: 'gone@example.test' });
-  assert.equal((await app.api('GET', '/api/auth/me', { token: ghost })).status, 404);
+  const { status, body } = await app.api('GET', '/api/auth/me', { token: ghost });
+  assert.equal(status, 401);
+  assert.equal(body.code, 'SESSION_REVOKED');
 });
 
 test('routes that change an account need a session token', async () => {

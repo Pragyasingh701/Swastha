@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import supabase from '../config/supabase.js';
+import { forgetAccountSession } from '../utils/accountSessionCache.js';
 
 const PASSWORD_HASH_ROUNDS = 12;
 
@@ -429,6 +430,7 @@ export const deleteUserById = async (id) => {
     const anyError = results.find((r) => r.error);
     if (anyError) throw anyError.error;
 
+    forgetAccountSession(id); // the session check must stop trusting this account's tokens at once
     return true;
   } catch (e) {
     console.warn('Supabase deleteUserById warning:', e.message);
@@ -457,6 +459,7 @@ export const updateUserPassword = async (email, newPassword) => {
       .select('id');
     if (error) throw error;
     if (!data || data.length === 0) throw new Error('No row was updated');
+    forgetAccountSession(existingUser.id); // tokens issued before this change must stop working at once
     return true;
   } catch (e) {
     console.error('Supabase updateUserPassword failed:', e.message);

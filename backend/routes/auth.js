@@ -359,7 +359,8 @@ function isValidPhone(phone) {
 
 function isValidFullName(name) {
   if (!name || typeof name !== 'string') return false;
-  return /^[A-Za-z][A-Za-z .'-]{1,59}$/.test(name.trim());
+  // Any script: letters plus combining marks, so "राहुल शर्मा" and "Zoë" pass. No digits or symbols.
+  return /^\p{L}[\p{L}\p{M} .'-]{1,59}$/u.test(name.trim());
 }
 
 function isValidRegistrationNumber(value) {
@@ -629,6 +630,8 @@ router.post('/verify-otp', async (req, res) => {
     email: user.email,
     role: user.role,
     vaultId: vault?.vaultId || null,
+    // Tied to the password this sign-in used: a later change or reset ends this session.
+    passwordHash: user.password_hash || null,
     expiresIn: req.body?.rememberMe === true ? rememberMeTokenTtl() : sessionTokenTtl(),
   });
 
@@ -927,6 +930,8 @@ router.post('/profile', authenticateToken, async (req, res) => {
           email: savedUser.email,
           role: savedUser.role,
           vaultId: req.user.vaultId || null,
+          // Same session, so the password binding of the old token carries over unchanged.
+          pwv: req.user.pwv,
           // Keep the time the session had left, instead of starting a fresh one.
           expiresIn: Math.max(60, (req.user.exp || 0) - Math.floor(Date.now() / 1000)),
         })
@@ -1122,7 +1127,20 @@ router.post('/change-password/confirm', authenticateToken, async (req, res) => {
     return res.status(500).json({ message: 'Could not update your password. Please try again.' });
   }
   passwordChangeTokenStore.delete(changeToken); // Single-use consumption!
-  return res.json({ message: 'Password updated successfully.' });
+
+  // Every session token issued before this point has just stopped working (it was tied to the old
+  // password). This session is the one that changed it, so it gets a fresh token to carry on with,
+  // with the time it had left. Every other device has to sign in again.
+  const updatedUser = await findUserByEmail(email);
+  const refreshedToken = signAuthToken({
+    userId: req.user.userId,
+    email: req.user.email,
+    role: req.user.role,
+    vaultId: req.user.vaultId || null,
+    passwordHash: updatedUser?.password_hash || null,
+    expiresIn: Math.max(60, (req.user.exp || 0) - Math.floor(Date.now() / 1000)),
+  });
+  return res.json({ message: 'Password updated successfully.', token: refreshedToken });
 });
 
 /**

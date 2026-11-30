@@ -14,6 +14,13 @@ import jwt from 'jsonwebtoken';
 
 const loggedCalls = [];
 
+// These tests sign tokens for users that exist in no database, and they replace parts of the app
+// with their own stand-ins. The per-request session check (account exists, password unchanged) is
+// covered in session-revocation.test.js, so it is switched off here.
+mock.module(new URL('../middleware/liveSession.js', import.meta.url).href, {
+  namedExports: { requireLiveSession: (req, res, next) => next() },
+});
+
 mock.module(new URL('../db/askSwasthaAccessLog.js', import.meta.url).href, {
   namedExports: {
     logAccess: async (entry) => {

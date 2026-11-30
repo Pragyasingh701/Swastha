@@ -313,11 +313,23 @@ function IntakeQueueRows({ sessions, onSelect, onComplete, onRemove, actioningId
 // mid-session red-flag alert). Both groups come from the SAME
 // doctor_action IS NULL result the backend already returns; this only
 // regroups by status, it does not refetch or re-scope anything.
-function IntakeQueueList({ sessions, isLoading, error, onSelect, onComplete, onRemove, actioningId }) {
+function IntakeQueueList({ sessions, isLoading, error, onRetry, onSelect, onComplete, onRemove, actioningId }) {
   if (error) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-        {error}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <span>
+          {error}
+          <span className="block text-xs text-red-600">We will keep trying in the background.</span>
+        </span>
+        {onRetry && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100"
+          >
+            Try again
+          </button>
+        )}
       </div>
     );
   }
@@ -683,6 +695,8 @@ export default function IntakeQueue() {
     try {
       applyQueue(await getIntakeQueue());
       setRefreshError(false);
+      // A first load that failed recovers here, with no button press needed.
+      setError(null);
     } catch {
       setRefreshError(true);
     }
@@ -693,7 +707,7 @@ export default function IntakeQueue() {
   }, []);
 
   // New patients and red flags have to appear without anyone reloading the page.
-  usePolling(refreshQueue, { intervalMs: 120000, enabled: view === "queue" && !isLoading && !error });
+  usePolling(refreshQueue, { intervalMs: 120000, enabled: view === "queue" && !isLoading });
 
   // The tab title shows the waiting count (and a flag when there is a red-flag patient), so
   // it is visible from another tab.
@@ -832,6 +846,7 @@ export default function IntakeQueue() {
               sessions={sessions}
               isLoading={isLoading}
               error={error}
+              onRetry={loadQueue}
               onSelect={setSelectedSessionId}
               onComplete={(id) => handleAction(id, "completed")}
               onRemove={(id) => handleAction(id, "removed")}
